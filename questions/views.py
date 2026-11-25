@@ -1,17 +1,19 @@
+from django.conf import settings
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_safe
-from django.core.paginator import Paginator
 
 from .models import Answer, Question, Tag
 
-def paginate(queryset, request, per_page=5):
+
+def paginate(queryset, request, per_page):
     paginator = Paginator(queryset, per_page)
     return paginator.get_page(request.GET.get("page", 1))
 
 
 def render_question_list(request, queryset, title, active_tab=None):
     return render(request, "core/index.html", {
-        "page_obj": paginate(queryset.for_cards(), request),
+        "page_obj": paginate(queryset.for_cards(), request, settings.QUESTIONS_PER_PAGE),
         "page_title": title,
         "active_tab": active_tab,
     })
@@ -30,14 +32,14 @@ def hot_questions(request):
 @require_safe
 def tag_questions(request, tag_name):
     tag = get_object_or_404(Tag, slug=tag_name)
-    questions = Question.objects.by_tag(tag.slug).new()
+    questions = Question.objects.by_tag(tag.slug)
     return render_question_list(request, questions, f"Tags: {tag.name}")
 
 
 @require_safe
 def question_detail(request, question_id):
     question = get_object_or_404(Question.objects.with_author_and_tags(), pk=question_id)
-    page = paginate(Answer.objects.for_question(question), request)
+    page = paginate(Answer.objects.for_question(question), request, settings.ANSWERS_PER_PAGE)
     return render(request, "core/question.html", {"question": question, "page_obj": page})
 
 

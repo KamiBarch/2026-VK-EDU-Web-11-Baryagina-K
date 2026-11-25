@@ -36,7 +36,10 @@ ALLOWED_HOSTS = [
     for host in os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
     if host.strip()
 ]
+# paginate
 
+QUESTIONS_PER_PAGE = 20
+ANSWERS_PER_PAGE = 30
 
 # Application definition
 
@@ -62,9 +65,10 @@ MIDDLEWARE = [
 ]
 
 if DEBUG:
-       INSTALLED_APPS += ["debug_toolbar"]
-       MIDDLEWARE.insert(0, "debug_toolbar.middleware.DebugToolbarMiddleware")
-       INTERNAL_IPS = ["127.0.0.1", "::1"]
+    INSTALLED_APPS += ["debug_toolbar"]
+    MIDDLEWARE.insert(0, "debug_toolbar.middleware.DebugToolbarMiddleware")
+    INTERNAL_IPS = ["127.0.0.1", "::1"]
+    DEBUG_TOOLBAR_CONFIG = {"SHOW_TOOLBAR_CALLBACK": lambda request: True}
 
        
 ROOT_URLCONF = 'application.urls'

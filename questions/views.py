@@ -13,9 +13,10 @@ def paginate(queryset, request, per_page):
 
 def render_question_list(request, queryset, title, active_tab=None):
     return render(request, "core/index.html", {
-        "page_obj": paginate(queryset.for_cards(), request, settings.QUESTIONS_PER_PAGE),
+        "page_obj": paginate(queryset.for_cards().with_my_vote(request.user), request, settings.QUESTIONS_PER_PAGE),
         "page_title": title,
         "active_tab": active_tab,
+        
     })
 
 
@@ -39,7 +40,8 @@ def tag_questions(request, tag_name):
 @require_safe
 def question_detail(request, question_id):
     question = get_object_or_404(Question.objects.with_author_and_tags(), pk=question_id)
-    page = paginate(Answer.objects.for_question(question), request, settings.ANSWERS_PER_PAGE)
+    answers = Answer.objects.for_question(question).with_my_vote(request.user)
+    page = paginate(answers, request, settings.ANSWERS_PER_PAGE)
     return render(request, "core/question.html", {"question": question, "page_obj": page})
 
 

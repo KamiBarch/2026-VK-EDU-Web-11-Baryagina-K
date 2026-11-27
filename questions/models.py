@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
-from django.db.models import Count, OuterRef, Q, Subquery
+from django.db.models import Count, IntegerField, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 
 
@@ -41,6 +41,14 @@ class QuestionQuerySet(models.QuerySet):
         )
         return self.with_author_and_tags().annotate(
             answers_count=Coalesce(Subquery(answer_counts), 0)
+        )
+
+    def with_my_vote(self, user):
+        if not user.is_authenticated:
+            return self.annotate(my_vote=Value(0, output_field=IntegerField()))
+        vote = QuestionLike.objects.filter(question=OuterRef("pk"), user=user).values("value")[:1]
+        return self.annotate(
+            my_vote=Coalesce(Subquery(vote), Value(0), output_field=IntegerField())
         )
 
 
@@ -85,6 +93,13 @@ class AnswerQuerySet(models.QuerySet):
             self.filter(question=question)
             .select_related("author__profile")
             .order_by("-rating", "created_at", "pk")
+        )
+    def with_my_vote(self, user):
+        if not user.is_authenticated:
+            return self.annotate(my_vote=Value(0, output_field=IntegerField()))
+        vote = AnswerLike.objects.filter(answer=OuterRef("pk"), user=user).values("value")[:1]
+        return self.annotate(
+            my_vote=Coalesce(Subquery(vote), Value(0), output_field=IntegerField())
         )
 
 class Answer(models.Model):

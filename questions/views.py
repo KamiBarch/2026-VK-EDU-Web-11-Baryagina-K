@@ -12,6 +12,9 @@ from .models import Answer, AnswerLike, Question, QuestionLike, Tag
 from .forms import AnswerApprovalForm
 from django.core.exceptions import PermissionDenied
 
+from django.db import transaction
+from .tasks import notify_question_author
+
 
 
 
@@ -181,6 +184,7 @@ def question_detail(request, question_id):
 
             if form.is_valid():
                 answer = form.save()
+                transaction.on_commit(lambda: notify_question_author.delay(answer.pk))
 
                 before = (
                     Answer.objects

@@ -16,6 +16,17 @@ services:
       retries: 10
       start_period: 10s
 
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  maildev:
+    image: maildev/maildev
+    ports:
+      - "1080:1080"   # веб-интерфейс с письмами
+      - "1025:1025"   # SMTP
+
   web:
     build: .
     env_file:
@@ -28,12 +39,35 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_started
+
+  celery:
+    build: .
+    command: celery -A application worker -l info
+    env_file:
+      - .env.docker
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  celerybeat:
+    build: .
+    command: celery -A application beat -l info
+    env_file:
+      - .env.docker
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
 
 volumes:
   db_data:
   media_volume:
-
-
-
-
-  

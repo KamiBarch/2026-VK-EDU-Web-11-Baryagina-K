@@ -153,3 +153,48 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+
+
+# redis
+REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
+REDIS_PORT = os.getenv("REDIS_PORT", "6379")
+REDIS_BROKER_DB = os.getenv("REDIS_BROKER_DB", "0")   # очередь сообщений celery
+REDIS_CACHE_DB = os.getenv("REDIS_CACHE_DB", "1")     # кеш django
+REDIS_BEAT_DB = os.getenv("REDIS_BEAT_DB", "2")       # расписание celerybeat
+
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_CACHE_DB}",
+        "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
+        "TIMEOUT": 60 * 10,
+    }
+}
+
+#Celery 
+CELERY_BROKER_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BROKER_DB}"
+CELERY_RESULT_BACKEND = f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BEAT_DB}"
+CELERY_TIMEZONE = TIME_ZONE
+
+CELERY_BEAT_SCHEDULER = "redbeat.RedBeatScheduler"
+CELERY_REDBEAT_REDIS_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BEAT_DB}"
+
+CELERY_BEAT_SCHEDULE = {
+    "refresh-popular-tags": {
+        "task": "questions.tasks.refresh_popular_tags",  # надо будет вставить сюда - cоздам её потом
+        "schedule": 60 * 5,   # 5 минут
+    },
+    "refresh-best-members": {
+        "task": "questions.tasks.refresh_best_members",
+        "schedule": 60 * 5,
+    },
+}
+
+# email
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = os.getenv("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.getenv("EMAIL_PORT", "1025"))
+EMAIL_USE_TLS = False
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@askme.local")
+SITE_URL = os.getenv("SITE_URL", "http://localhost:8000")

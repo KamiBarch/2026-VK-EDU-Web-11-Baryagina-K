@@ -85,11 +85,11 @@
             <section>
                 <h2 class="h4 mb-3">Best Members</h2>
                 <ul class="list-unstyled sidebar-links">
-                    <li><a href="#">President</a></li>
-                    <li><a href="#">PR Responsible (VP4PR)</a></li>
-                    <li><a href="#">FR Responsible (VP4FR)</a></li>
-                    <li><a href="#">HR Responsible (VP4HR)</a></li>
-                    <li><a href="#">VPI</a></li>
+                    {% for member in best_members %}
+                    <li><a href="#">{{ member.name }}</a></li>
+                        {% empty %}
+                    <li class="text-muted">No Members</li>
+                        {% endfor %}
                 </ul>
             </section>
         </aside>

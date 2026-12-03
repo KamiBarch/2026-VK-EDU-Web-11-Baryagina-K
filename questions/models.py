@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.urls import reverse
-from django.db.models import Count, OuterRef, Subquery
+from django.db.models import Count, IntegerField, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 
 
@@ -25,8 +25,8 @@ class QuestionQuerySet(models.QuerySet):
     def best(self):
         return self.order_by("-rating", "-created_at", "-pk")
 
-    def by_tag(self, slug):
-        return self.filter(tags__slug=slug)
+    def by_tag(self, tag):
+        return self.filter(tags__slug=tag).order_by("-rating", "-created_at", "-pk")
 
     def with_author_and_tags(self):
         return self.select_related("author__profile").prefetch_related("tags")
@@ -41,6 +41,14 @@ class QuestionQuerySet(models.QuerySet):
         )
         return self.with_author_and_tags().annotate(
             answers_count=Coalesce(Subquery(answer_counts), 0)
+        )
+
+    def with_my_vote(self, user):
+        if not user.is_authenticated:
+            return self.annotate(my_vote=Value(0, output_field=IntegerField()))
+        vote = QuestionLike.objects.filter(question=OuterRef("pk"), user=user).values("value")[:1]
+        return self.annotate(
+            my_vote=Coalesce(Subquery(vote), Value(0), output_field=IntegerField())
         )
 
 
@@ -84,7 +92,14 @@ class AnswerQuerySet(models.QuerySet):
         return (
             self.filter(question=question)
             .select_related("author__profile")
-            .order_by("created_at", "pk")
+            .order_by("-rating", "created_at", "pk")
+        )
+    def with_my_vote(self, user):
+        if not user.is_authenticated:
+            return self.annotate(my_vote=Value(0, output_field=IntegerField()))
+        vote = AnswerLike.objects.filter(answer=OuterRef("pk"), user=user).values("value")[:1]
+        return self.annotate(
+            my_vote=Coalesce(Subquery(vote), Value(0), output_field=IntegerField())
         )
 
 class Answer(models.Model):
@@ -110,15 +125,23 @@ class Answer(models.Model):
     class Meta:
         verbose_name = "ответ"
         verbose_name_plural = "ответы"
-        ordering = ["created_at", "pk"]
+        ordering = ["-rating", "created_at", "pk"]
         indexes = [
             models.Index(
-                fields=["question", "created_at", "id"], name="answer_page_idx"
+                fields=["question", "-rating","created_at", "id"], name="answer_page_idx"
             ),
         ]
 
     def __str__(self):
         return f"Ответ {self.pk} на вопрос {self.question_id}"
+    def get_page(self, per_page=None):
+        per_page = per_page or settings.ANSWERS_PER_PAGE
+        before = Answer.objects.filter(question_id=self.question_id).filter(
+            Q(rating__gt=self.rating)
+            | Q(rating=self.rating, created_at__lt=self.created_at)
+            | Q(rating=self.rating, created_at=self.created_at, pk__lt=self.pk)
+        ).count()
+        return before // per_page + 1
 
 
 class QuestionLike(models.Model):

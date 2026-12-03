@@ -1,21 +1,24 @@
-from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import (require_http_methods, require_safe,)
-from django.core.paginator import Paginator
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.utils.translation import override
-
 from django.contrib.auth.views import redirect_to_login
-from django.db.models import OuterRef, Q, Subquery
-from django.http import JsonResponse
-from .forms import AnswerForm, AnswerVoteForm, QuestionForm, QuestionVoteForm
-from .models import Answer, AnswerLike, Question, QuestionLike, Tag
-from .forms import AnswerApprovalForm
 from django.core.exceptions import PermissionDenied
-
+from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Q
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import override
+from django.views.decorators.http import require_http_methods, require_safe
+
+from .forms import (
+    AnswerApprovalForm,
+    AnswerForm,
+    AnswerVoteForm,
+    QuestionForm,
+    QuestionVoteForm,
+)
+from .models import Answer, Question, Tag
 from .tasks import notify_question_author
-
-
 
 
 def answer_vote(request):
@@ -68,6 +71,7 @@ def answer_vote(request):
         }
     )
 
+
 def question_vote(request):
     if request.method != "POST":
         return JsonResponse(
@@ -111,7 +115,6 @@ def question_vote(request):
             status=409,
         )
 
-
     return JsonResponse(
         {
             "rating": rating,
@@ -120,25 +123,18 @@ def question_vote(request):
     )
 
 
-def paginate(queryset, request, per_page=5):
+def paginate(queryset, request, per_page):
     paginator = Paginator(queryset, per_page)
     return paginator.get_page(request.GET.get("page", 1))
 
-def with_my_question_vote(queryset, user):
-    if not user.is_authenticated:
-        return queryset
 
-    votes = QuestionLike.objects.filter(
-        question_id=OuterRef("pk"),
-        user_id=user.pk,
-    ).values("value")[:1]
-
-    return queryset.annotate(
-        my_vote=Subquery(votes),
-    )
 def render_question_list(request, queryset, title, active_tab=None):
     return render(request, "core/index.html", {
-        "page_obj": paginate(with_my_question_vote(queryset.for_cards(), request.user),request,),
+        "page_obj": paginate(
+            queryset.for_cards().with_my_vote(request.user),
+            request,
+            settings.QUESTIONS_PER_PAGE,
+        ),
         "page_title": title,
         "active_tab": active_tab,
     })
@@ -157,10 +153,9 @@ def hot_questions(request):
 @require_safe
 def tag_questions(request, tag_name):
     tag = get_object_or_404(Tag, slug=tag_name)
-    questions = Question.objects.by_tag(tag.slug).new()
+    questions = Question.objects.by_tag(tag.slug)
     return render_question_list(request, questions, f"Tags: {tag.name}")
 
-ANSWERS_PER_PAGE = 5
 
 @require_http_methods(["GET", "HEAD", "POST"])
 def question_detail(request, question_id):
@@ -168,16 +163,10 @@ def question_detail(request, question_id):
         if request.method == "POST" and not request.user.is_authenticated:
             return redirect_to_login(request.get_full_path())
 
-        questions = with_my_question_vote(
-            Question.objects.with_author_and_tags(),
-            request.user,
-        )
-
         question = get_object_or_404(
-            questions,
+            Question.objects.with_author_and_tags().with_my_vote(request.user),
             pk=question_id,
         )
-
 
         if request.method == "POST":
             form = AnswerForm(request.user, question, request.POST)
@@ -199,7 +188,7 @@ def question_detail(request, question_id):
                     .count()
                 )
 
-                page_number = before // ANSWERS_PER_PAGE + 1
+                page_number = before // settings.ANSWERS_PER_PAGE + 1
 
                 return redirect(
                     f"{question.get_absolute_url()}"
@@ -208,20 +197,8 @@ def question_detail(request, question_id):
         else:
             form = AnswerForm(request.user, question)
 
-        answers = Answer.objects.for_question(question)
-        if request.user.is_authenticated:
-            votes = AnswerLike.objects.filter(
-                answer_id=OuterRef("pk"),
-                user_id=request.user.pk,
-            ).values("value")[:1]
-            answers = answers.annotate(
-                my_vote=Subquery(votes),
-            )
-        page = paginate(
-            answers,
-            request,
-            per_page=ANSWERS_PER_PAGE,
-        )
+        answers = Answer.objects.for_question(question).with_my_vote(request.user)
+        page = paginate(answers, request, settings.ANSWERS_PER_PAGE)
 
         return render(
             request,
@@ -232,6 +209,7 @@ def question_detail(request, question_id):
                 "answer_form": form,
             },
         )
+
 
 @login_required
 @require_http_methods(["GET", "HEAD", "POST"])

@@ -15,6 +15,11 @@ from .services import (
     calc_popular_tags,
 )
 
+import requests
+from questions.centrifugo import publish_to_channel
+from questions.models import Answer
+from django.templatetags.static import static
+
 
 @shared_task
 def refresh_popular_tags():
@@ -40,6 +45,41 @@ def notify_question_author(answer_id: int) -> None:
     send_mail(
         subject=f"New answer to the question «{question.title}»",
         message=f"There is a new answer to your question.\n\nLook: {url}",
+        html_message=(
+                f"<p>There is a new answer to your question.</p>"
+                f'<p>Look: <a href="{url}" target="_blank" rel="noopener">{url}</a></p>'
+        ),
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=[recipient.email],
+    )
+
+@shared_task(autoretry_for=(requests.RequestException, OSError), retry_backoff=True, max_retries=3)
+def publish_new_answer(answer_id: int) -> None:
+    answer = (
+        Answer.objects.select_related("author__profile", "question")
+        .filter(pk=answer_id)
+        .first()
+    )
+    if answer is None:
+        return
+
+    profile = getattr(answer.author, "profile", None)
+    author_name = getattr(profile, "nick", None) or answer.author.username
+    avatar_url = (
+        profile.avatar.url
+        if profile and profile.avatar
+        else static("core/img/avatar.jpg")
+    )
+
+    channel = f"{settings.CENTRIFUGO_NAMESPACE}:question_{answer.question_id}"
+    publish_to_channel(
+        channel=channel,
+        data={
+            "answer_id": answer.pk,
+            "question_id": answer.question_id,
+            "author": author_name,
+            "author_avatar": avatar_url,
+            "text": answer.text,
+            "created_at": answer.created_at.isoformat(),
+        },
     )

@@ -18,3 +18,5 @@ media/
 .env
 .env.local
 .env.docker
+
+centrifugo/config.json

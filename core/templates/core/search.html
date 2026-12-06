@@ -1,0 +1,23 @@
+{% extends 'core/base.html' %}
+{% block title %}{{ page_title }} — BEST FAQ{% endblock %}
+{% block content %}
+<div class="d-flex align-items-baseline gap-3 mb-3">
+    <h1 class="h3 mb-0">{{ page_title }}</h1>
+    <a href="{% url 'index' %}">New Questions</a>
+    <a href="{% url 'hot' %}">Hot Questions</a>
+</div>
+
+{% if search_query %}
+    {% for question in page_obj %}
+        {% include 'core/inc/question_card.html' with question=question %}
+    {% empty %}
+        <p class="text-muted">No questions found for "{{ search_query }}"</p>
+    {% endfor %}
+
+    {% if page_obj.has_other_pages %}
+        {% include 'core/inc/pagination.html' %}
+    {% endif %}
+{% else %}
+    <p class="text-muted">Enter a search query above.</p>
+{% endif %}
+{% endblock %}

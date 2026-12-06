@@ -1,4 +1,5 @@
 {% extends 'core/base.html' %}
+{% load static %}
 {% block title %}{{ question.title }} — BEST FAQ{% endblock %}
 {% block content %}
 <article class="d-flex gap-3 mb-4">
@@ -8,7 +9,7 @@
     </div>
     <div class="flex-grow-1 question-body">
         <h1 class="h3 mb-3">{{ question.title }}</h1>
-        <p class="text-muted small">Author: {{ question.author.username }}</p>
+        <p class="text-muted small">Author: {{ question.author.profile.nick|default:question.author.username }}</p>
         <p class="text-break">{{ question.text }}</p>
         <div class="d-flex flex-wrap align-items-center gap-2 small">
             {% for tag in question.tags.all %}
@@ -20,13 +21,29 @@
     </div>
 </article>
 
+<h2 id="answers-count" class="h5 mb-3">Answers: {{ page_obj.paginator.count }}</h2>
 
-<h2 class="h5 mb-3">Answers: {{ page_obj.paginator.count }}</h2>
-{% for answer in page_obj %}
-    {% include 'core/inc/answer_card.html' with answer=answer %}
-{% empty %}
-    <p class="text-muted">There are no answers yet</p>
-{% endfor %}
+{% if page_obj.object_list %}
+    <div id="answers-list">
+        {% for answer in page_obj %}
+            {% include 'core/inc/answer_card.html' with answer=answer %}
+        {% endfor %}
+    </div>
+{% else %}
+    <p id="no-answers-msg" class="text-muted">There are no answers yet</p>
+{% endif %}
+
+<div
+    id="realtime-config"
+    data-ws-url="{{ centrifugo_ws_url }}"
+    data-channel="{{ centrifugo_channel }}"
+    data-token-url="{{ centrifugo_token_url }}"
+    data-card-url-template="{% url 'answer_card' 0 %}"
+    data-is-first-page="{{ is_first_page|yesno:'true,false' }}"
+    data-answers-container-id="answers-list"
+    data-empty-msg-id="no-answers-msg"
+    data-count-id="answers-count"
+></div>
 
 {% if page_obj.has_other_pages %}
     {% include 'core/inc/pagination.html' %}
@@ -83,6 +100,6 @@
     {% endif %}
 </section>
 
+<script src="https://cdn.jsdelivr.net/npm/centrifuge@5/dist/centrifuge.min.js"></script>
+<script src="{% static 'js/question-realtime.js' %}"></script>
 {% endblock %}
-
-

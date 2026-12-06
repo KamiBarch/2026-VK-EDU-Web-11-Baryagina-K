@@ -14,11 +14,11 @@ BEST_MEMBERS_KEY = "best_members"
 CACHE_TTL = 60 * 15
 
 # Популярные теги
-POPULAR_TAGS_LIMIT = 10        # сколько тегов (просто в 5 дз написнао 10, а в тз 30)
+POPULAR_TAGS_LIMIT = 10        # количество тегов (просто в 5 дз написнао 10, а в тз 30)
 POPULAR_TAGS_DAYS = 90       
 
 # Лучшие пользователи
-BEST_MEMBERS_LIMIT = 10        # сколько авторов показываем
+BEST_MEMBERS_LIMIT = 10        # сколько авторов
 BEST_MEMBERS_DAYS = 7         
 TOP_N = 50                    
 

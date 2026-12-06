@@ -27,6 +27,16 @@ services:
       - "1080:1080"   # веб-интерфейс с письмами
       - "1025:1025"   # SMTP
 
+  centrifugo:
+    image: centrifugo/centrifugo:v5
+    volumes:
+      - ./centrifugo/config.json:/centrifugo/config.json
+    command: centrifugo -c /centrifugo/config.json
+    ports:
+      - "8005:8000"
+      - "8001:8001"
+    restart: unless-stopped
+
   web:
     build: .
     env_file:

@@ -3,7 +3,7 @@
     <div class="card-body d-flex gap-3">
         <div class="flex-shrink-0 text-center d-flex flex-column align-items-center gap-1">
             {% include 'core/inc/author_avatar.html' with author=answer.author size=64 only %}
-            <span class="fw-bold small">{{ answer.author.username }}</span>
+            <span class="fw-bold small">{{ answer.author.profile.nick|default:answer.author.username }}</span>
             {% include "core/inc/answer_vote.html" with answer=answer %}
 
         </div>

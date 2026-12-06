@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.postgres',
     'core',
     'questions',
 ]
@@ -188,7 +189,7 @@ CELERY_REDBEAT_REDIS_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BEAT_DB}"
 
 CELERY_BEAT_SCHEDULE = {
     "refresh-popular-tags": {
-        "task": "questions.tasks.refresh_popular_tags",  # надо будет вставить сюда - cоздам её потом
+        "task": "questions.tasks.refresh_popular_tags",  # надо будет вставить сюдда её потом
         "schedule": 60 * 5,   # 5 минут
     },
     "refresh-best-members": {
@@ -204,3 +205,14 @@ EMAIL_PORT = int(os.getenv("EMAIL_PORT", "1025"))
 EMAIL_USE_TLS = False
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@askme.local")
 SITE_URL = os.getenv("SITE_URL", "http://localhost:8000")
+
+#сentrifugo
+CENTRIFUGO_WS_URL = os.getenv(
+    "CENTRIFUGO_WS_URL", "ws://localhost:8005/connection/websocket"
+)
+CENTRIFUGO_API_URL = os.getenv(
+    "CENTRIFUGO_API_URL", "http://centrifugo:8000/api"
+)
+CENTRIFUGO_API_KEY = os.getenv("CENTRIFUGO_API_KEY", "")
+CENTRIFUGO_TOKEN_SECRET = os.getenv("CENTRIFUGO_TOKEN_SECRET", "")
+CENTRIFUGO_NAMESPACE = os.getenv("CENTRIFUGO_NAMESPACE", "questions")

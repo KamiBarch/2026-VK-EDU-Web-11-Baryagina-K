@@ -3,7 +3,9 @@ from django.db import models
 from django.urls import reverse
 from django.db.models import Count, IntegerField, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
-
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVector,SearchQuery, SearchRank
+import re
 
 class Tag(models.Model):
     name = models.CharField("название", max_length=100)
@@ -30,6 +32,29 @@ class QuestionQuerySet(models.QuerySet):
 
     def with_author_and_tags(self):
         return self.select_related("author__profile").prefetch_related("tags")
+    
+    def search(self, query: str):
+        tokens = re.findall(r"[^\W_]+", query or "")[:6]
+        if not tokens:
+            return self.none()
+
+        vector = SearchVector("title", "text", config="russian")
+        # А и В заголовок важнее чем текст
+        weighted = (
+            SearchVector("title", weight="A", config="russian")
+            + SearchVector("text", weight="B", config="russian")
+        )
+        search_query = SearchQuery(
+            " & ".join(f"{token}:*" for token in tokens),
+            search_type="raw",
+            config="russian",
+        )
+        return (
+            self.annotate(search=vector, rank=SearchRank(weighted, search_query))
+            .filter(search=search_query)
+            .order_by("-rank", "-created_at", "-pk")
+        )
+
 
     def for_cards(self):
         answer_counts = (
@@ -78,6 +103,10 @@ class Question(models.Model):
             models.Index(
                 fields=["-rating", "-created_at", "-id"],
                 name="question_best_idx",
+            ),
+            GinIndex(
+                SearchVector("title", "text", config="russian"),
+                name="question_search_gin_idx",
             ),
         ]
 

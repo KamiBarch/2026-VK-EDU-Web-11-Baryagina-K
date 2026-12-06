@@ -14,10 +14,13 @@
 <header class="navbar navbar-expand-lg bg-white sticky-top border-bottom shadow-sm py-2">
     <div class="container d-flex flex-wrap align-items-center gap-3">
         <a class="navbar-brand fs-3 text-dark fw-bold me-auto" href="{% url 'index' %}">BEST FAQ</a>
-        
-        <form class="d-flex flex-grow-1 header-search" role="search">
-            <input class="form-control rounded-pill" type="search" placeholder="Search" aria-label="Поиск">
+
+        <form class="d-flex flex-grow-1 header-search position-relative" role="search" method="get" action="{% url 'search' %}" data-suggest-url="{% url 'search_suggest' %}">
+            <input class="form-control rounded-pill" type="search" name="q" value="{{ search_query|default:'' }}" placeholder="Search" aria-label="Поиск" autocomplete="off">
+                <div class="list-group position-absolute w-100 mt-1 shadow d-none" style="top: 100%; z-index: 1050;" data-search-suggestions></div>
         </form>
+
+
 
         <div class="d-flex align-items-center gap-3">
             {% if request.user.is_authenticated %}
@@ -36,7 +39,7 @@
                 {% endwith %}
 
                 <div class="d-flex flex-column lh-1 small">
-                    <span class="fw-bold mb-1">{{ request.user.username }}</span>
+                    <span class="fw-bold mb-1">{{ request.user.profile.nick|default:request.user.username }}</span>
                     <div class="d-flex align-items-center gap-3">
                         <a href="{% url 'profile' %}" class="text-decoration-none me-1">settings</a>
                         <!--<a href="{% url 'login' %}" class="text-decoration-none text-muted">log out</a>-->
@@ -106,6 +109,7 @@
 <script src="{% static 'core/js/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'core/js/question-vote.js' %}" defer></script>
 <script defer src="{% static 'core/js/answer-approval.js' %}"></script>
+<script src="{% static 'core/js/search_suggest.js' %}"></script>
 
 </body>
 </html>

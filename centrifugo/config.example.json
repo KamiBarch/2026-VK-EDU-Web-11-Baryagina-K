@@ -1,0 +1,17 @@
+{
+  "token_hmac_secret_key": "CHANGE_ME_CLIENT_SECRET",
+  "api_key": "CHANGE_ME_API_KEY",
+  "admin": true,
+  "admin_password": "CHANGE_ME_ADMIN_PASSWORD",
+  "admin_secret": "CHANGE_ME_ADMIN_SECRET",
+  "allowed_origins": [
+    "http://localhost:8000",
+    "http://127.0.0.1:8000"
+  ],
+  "namespaces": [
+    {
+      "name": "questions",
+      "allow_subscribe_for_client": true
+    }
+  ]
+}

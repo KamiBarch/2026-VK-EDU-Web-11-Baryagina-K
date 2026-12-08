@@ -1,0 +1,42 @@
+﻿This is ApacheBench, Version 2.3 <$Revision$>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking nginx (be patient)
+
+
+Server Software:        nginx/1.27.5
+Server Hostname:        nginx
+Server Port:            80
+
+Document Path:          /
+Document Length:        90063 bytes
+
+Concurrency Level:      10
+Time taken for tests:   0.737 seconds
+Complete requests:      2000
+Failed requests:        0
+Total transferred:      182104000 bytes
+HTML transferred:       180126000 bytes
+Requests per second:    2712.37 [#/sec] (mean)
+Time per request:       3.687 [ms] (mean)
+Time per request:       0.369 [ms] (mean, across all concurrent requests)
+Transfer rate:          241178.60 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    0   0.3      0       4
+Processing:     1    3   1.1      3       9
+Waiting:        0    1   0.4      1       3
+Total:          1    4   1.1      3       9
+
+Percentage of the requests served within a certain time (ms)
+  50%      3
+  66%      4
+  75%      4
+  80%      4
+  90%      5
+  95%      6
+  98%      7
+  99%      8
+ 100%      9 (longest request)
